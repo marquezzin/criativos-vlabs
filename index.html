@@ -1615,6 +1615,17 @@ html[data-theme="light"] .mc-list-row.head { background: var(--bg-0); }
               <div class="feat-row"><span class="badge">Transformação</span><span class="badge badge-post">Post 1:1</span></div>
             </div>
           </div>
+          <div class="feat-card" data-template="ampulheta-post" style="cursor: pointer;">
+            <div class="feat-thumb">
+              <div class="tpl-preview-iframe">
+                <iframe src="templates/ampulheta.html?embed=1" scrolling="no" tabindex="-1" loading="lazy"></iframe>
+              </div>
+            </div>
+            <div class="feat-body">
+              <div class="feat-title">Ampulheta — Crie em segundos</div>
+              <div class="feat-row"><span class="badge">Vitrine Labs</span><span class="badge badge-post">Post 1:1</span></div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1663,6 +1674,20 @@ html[data-theme="light"] .mc-list-row.head { background: var(--bg-0); }
             </div>
           </div>
 
+          <!-- 2 - Ampulheta - Post -->
+          <div class="tpl-card" data-template="ampulheta-post" style="cursor: pointer;">
+            <div class="tpl-thumb post">
+              <div class="tpl-preview-iframe">
+                <iframe src="templates/ampulheta.html?embed=1" scrolling="no" tabindex="-1" loading="lazy"></iframe>
+              </div>
+              <div class="tpl-hover"><button class="btn btn-primary btn-sm" data-use-template="ampulheta-post">Usar template</button></div>
+            </div>
+            <div class="tpl-body">
+              <div class="tpl-name">Ampulheta — Crie em segundos</div>
+              <div class="tpl-badges"><span class="badge badge-brand">Vitrine Labs</span><span class="badge badge-post">Post 1:1</span></div>
+            </div>
+          </div>
+
         </div>
       </div>
     </section>
@@ -1687,6 +1712,71 @@ html[data-theme="light"] .mc-list-row.head { background: var(--bg-0); }
       <div class="editor">
         <!-- LEFT PANEL -->
         <aside class="editor-panel">
+          <!-- Imagens — Ampulheta (5 fotos, leque) -->
+          <div class="ep-section" id="ampulhetaImageSection" style="display:none;">
+            <h4 class="ep-label">Imagens</h4>
+            <div class="ep-field">
+              <label class="drop-zone" for="uploadAmpu4">
+                <div class="drop-zone-icon" id="ampu4Preview">
+                  <i data-lucide="image"></i>
+                </div>
+                <div class="drop-zone-meta">
+                  <div class="drop-zone-title">Foto 4 (extrema esquerda)</div>
+                  <div class="drop-zone-sub" id="ampu4Sub">Arraste ou clique para enviar</div>
+                </div>
+                <input type="file" id="uploadAmpu4" accept="image/*" hidden />
+              </label>
+            </div>
+            <div class="ep-field">
+              <label class="drop-zone" for="uploadAmpu1">
+                <div class="drop-zone-icon" id="ampu1Preview">
+                  <i data-lucide="image"></i>
+                </div>
+                <div class="drop-zone-meta">
+                  <div class="drop-zone-title">Foto 1 (esquerda)</div>
+                  <div class="drop-zone-sub" id="ampu1Sub">Arraste ou clique para enviar</div>
+                </div>
+                <input type="file" id="uploadAmpu1" accept="image/*" hidden />
+              </label>
+            </div>
+            <div class="ep-field">
+              <label class="drop-zone" for="uploadAmpu2">
+                <div class="drop-zone-icon" id="ampu2Preview">
+                  <i data-lucide="image"></i>
+                </div>
+                <div class="drop-zone-meta">
+                  <div class="drop-zone-title">Foto principal (centro)</div>
+                  <div class="drop-zone-sub" id="ampu2Sub">Arraste ou clique para enviar</div>
+                </div>
+                <input type="file" id="uploadAmpu2" accept="image/*" hidden />
+              </label>
+            </div>
+            <div class="ep-field">
+              <label class="drop-zone" for="uploadAmpu3">
+                <div class="drop-zone-icon" id="ampu3Preview">
+                  <i data-lucide="image"></i>
+                </div>
+                <div class="drop-zone-meta">
+                  <div class="drop-zone-title">Foto 3 (direita)</div>
+                  <div class="drop-zone-sub" id="ampu3Sub">Arraste ou clique para enviar</div>
+                </div>
+                <input type="file" id="uploadAmpu3" accept="image/*" hidden />
+              </label>
+            </div>
+            <div class="ep-field">
+              <label class="drop-zone" for="uploadAmpu5">
+                <div class="drop-zone-icon" id="ampu5Preview">
+                  <i data-lucide="image"></i>
+                </div>
+                <div class="drop-zone-meta">
+                  <div class="drop-zone-title">Foto 5 (extrema direita)</div>
+                  <div class="drop-zone-sub" id="ampu5Sub">Arraste ou clique para enviar</div>
+                </div>
+                <input type="file" id="uploadAmpu5" accept="image/*" hidden />
+              </label>
+            </div>
+          </div>
+
           <div class="ep-section">
             <h4 class="ep-label">Imagens</h4>
             <div class="ep-field">
@@ -2232,6 +2322,40 @@ setupUpload('uploadAntes', 'antesPreview', 'antesSub');
 setupUpload('uploadDepois', 'depoisPreview', 'depoisSub');
 
 /* ============================================================
+   Editor — Ampulheta uploads (3 slots) → forwarded to iframe
+   ============================================================ */
+function setupAmpulhetaUpload(inputId, previewId, subId, target) {
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  const sub = document.getElementById(subId);
+  if (!input) return;
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    preview.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = url;
+    preview.appendChild(img);
+    if (sub) sub.textContent = file.name;
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const iframe = document.getElementById('templateFrame');
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ type: 'set-photo', target, dataUrl: ev.target.result }, '*');
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+setupAmpulhetaUpload('uploadAmpu1', 'ampu1Preview', 'ampu1Sub', '1');
+setupAmpulhetaUpload('uploadAmpu2', 'ampu2Preview', 'ampu2Sub', '2');
+setupAmpulhetaUpload('uploadAmpu3', 'ampu3Preview', 'ampu3Sub', '3');
+setupAmpulhetaUpload('uploadAmpu4', 'ampu4Preview', 'ampu4Sub', '4');
+setupAmpulhetaUpload('uploadAmpu5', 'ampu5Preview', 'ampu5Sub', '5');
+
+/* ============================================================
    Meus Criativos — gallery storage + rendering
    ============================================================ */
 const GALLERY_KEY = 'vl-gallery';
@@ -2314,7 +2438,7 @@ if (btnSave) {
     renderIcons();
     try {
       let thumbnail;
-      if (activeTemplate === 'classic-antes-depois') {
+      if (activeTemplate === 'classic-antes-depois' || activeTemplate === 'classic-ampulheta') {
         const iframe = document.getElementById('templateFrame');
         const idoc = iframe && iframe.contentDocument;
         const el = idoc && idoc.getElementById('canvasEl');
@@ -2368,6 +2492,16 @@ document.addEventListener('click', () => {
   setTimeout(renderIcons, 10);
 });
 
+// Block default navigation on hash-only anchors that aren't routed by [data-target].
+// Without this, clicking links like "Ver tudo →" or "Esqueci minha senha" pushes
+// "#" to the URL and scrolls to top — which can feel like a reload.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (a && a.getAttribute('href') === '#' && !a.dataset.target) {
+    e.preventDefault();
+  }
+});
+
 /* ============================================================
    Template preview iframes — scale to fit parent
    ============================================================ */
@@ -2391,7 +2525,7 @@ setTimeout(fitTplIframes, 500);
 /* ============================================================
    Template cards → open editor with correct format
    ============================================================ */
-let activeTemplate = 'default'; // 'default' | 'classic-antes-depois'
+let activeTemplate = 'default'; // 'default' | 'classic-antes-depois' | 'classic-ampulheta'
 
 function setTemplateMode(mode) {
   activeTemplate = mode;
@@ -2399,21 +2533,46 @@ function setTemplateMode(mode) {
   const embed = document.getElementById('canvasEmbed');
   const ftoggle = document.getElementById('formatToggle');
   const titleInput = document.querySelector('.editor-title');
+  const iframe = document.getElementById('templateFrame');
 
   // find the "Textos" section in the left panel (has the text inputs)
   const textSection = document.getElementById('txtHeaderTitle')?.closest('.ep-section');
+  // find the "Imagens" section in the left panel (Antes/Depois uploads)
+  const imageSection = document.getElementById('uploadAntes')?.closest('.ep-section');
+  // Ampulheta uploads section
+  const ampulhetaImageSection = document.getElementById('ampulhetaImageSection');
 
   if (mode === 'classic-antes-depois') {
     if (stage) stage.style.display = 'none';
     if (embed) embed.style.display = 'block';
     if (ftoggle) ftoggle.style.display = 'none';
     if (textSection) textSection.style.display = 'none';
+    if (imageSection) imageSection.style.display = '';
+    if (ampulhetaImageSection) ampulhetaImageSection.style.display = 'none';
+    if (iframe) {
+      const desired = 'templates/antes-depois.html?embed=1';
+      if (!iframe.getAttribute('src').includes('antes-depois.html')) iframe.src = desired;
+    }
     if (titleInput) titleInput.value = 'Antes & Depois — Clássico';
+  } else if (mode === 'classic-ampulheta') {
+    if (stage) stage.style.display = 'none';
+    if (embed) embed.style.display = 'block';
+    if (ftoggle) ftoggle.style.display = 'none';
+    if (textSection) textSection.style.display = 'none';
+    if (imageSection) imageSection.style.display = 'none';
+    if (ampulhetaImageSection) ampulhetaImageSection.style.display = '';
+    if (iframe) {
+      const desired = 'templates/ampulheta.html?embed=1';
+      if (!iframe.getAttribute('src').includes('ampulheta.html')) iframe.src = desired;
+    }
+    if (titleInput) titleInput.value = 'Ampulheta — Vitrine Labs';
   } else {
     if (stage) stage.style.display = '';
     if (embed) embed.style.display = 'none';
     if (ftoggle) ftoggle.style.display = '';
     if (textSection) textSection.style.display = '';
+    if (imageSection) imageSection.style.display = '';
+    if (ampulhetaImageSection) ampulhetaImageSection.style.display = 'none';
   }
 }
 
@@ -2425,6 +2584,9 @@ function openTemplate(templateId) {
     goTo('editor');
     setTemplateMode('default');
     setFormat('story');
+  } else if (templateId === 'ampulheta-post') {
+    goTo('editor');
+    setTemplateMode('classic-ampulheta');
   }
 }
 
@@ -2475,29 +2637,52 @@ if (btnDownload) {
       let scale;
       let suffix = 'post-1x1';
 
-      if (activeTemplate === 'classic-antes-depois') {
-        const iframe = document.getElementById('templateFrame');
+      const titleInput = document.querySelector('.editor-title');
+      const name = (titleInput && titleInput.value ? titleInput.value : 'criativo')
+        .replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase();
+
+      // Templates that ship a native Canvas 2D renderer take priority over
+      // html2canvas, since html2canvas mangles rounded+rotated photo slots.
+      const iframe = document.getElementById('templateFrame');
+      const tmplWin = iframe && iframe.contentWindow;
+      if ((activeTemplate === 'classic-ampulheta' || activeTemplate === 'classic-antes-depois')
+          && tmplWin && typeof tmplWin.renderToCanvas === 'function') {
+        const nativeCanvas = await tmplWin.renderToCanvas(3);
+        const link = document.createElement('a');
+        link.download = `${name || 'criativo'}-${suffix}.png`;
+        link.href = nativeCanvas.toDataURL('image/png');
+        link.click();
+        return;
+      }
+
+      let h2cOptions;
+      if (activeTemplate === 'classic-antes-depois' || activeTemplate === 'classic-ampulheta') {
         const idoc = iframe && iframe.contentDocument;
         const el = idoc && idoc.getElementById('canvasEl');
         if (!el) throw new Error('Template não carregado');
         target = el;
-        scale = 1; // canvasEl is already 1080x1080
+        h2cOptions = {
+          scale: 2,
+          width: 1080,
+          height: 1080,
+          useCORS: true,
+          backgroundColor: null,
+          logging: false,
+        };
       } else {
         const isStory = stage.classList.contains('story');
         const rect = stage.getBoundingClientRect();
         scale = 1080 / rect.width;
         suffix = isStory ? 'story-9x16' : 'post-1x1';
+        h2cOptions = {
+          scale,
+          useCORS: true,
+          backgroundColor: null,
+          logging: false,
+        };
       }
 
-      const result = await html2canvas(target, {
-        scale,
-        useCORS: true,
-        backgroundColor: null,
-        logging: false,
-      });
-      const titleInput = document.querySelector('.editor-title');
-      const name = (titleInput && titleInput.value ? titleInput.value : 'criativo')
-        .replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase();
+      const result = await html2canvas(target, h2cOptions);
       const link = document.createElement('a');
       link.download = `${name || 'criativo'}-${suffix}.png`;
       link.href = result.toDataURL('image/png');
