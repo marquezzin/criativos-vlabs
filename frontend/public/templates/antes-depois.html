@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Antes e Depois - Vitrine Labs</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 0;
+  }
+
+  /* When loaded inside studio via ?embed=1 */
+  html.embed, body.embed {
+    width: 1080px;
+    height: 1080px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  body.embed {
+    padding: 0;
+  }
+  body.embed .download-btn { display: none; }
+
+  .download-btn {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #2c8a7a;
+    color: #fff;
+    border: none;
+    padding: 12px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(44, 138, 122, 0.5);
+    z-index: 1000;
+    transition: transform 0.15s, background 0.15s;
+    font-family: inherit;
+  }
+
+  .download-btn:hover {
+    background: #359e8c;
+    transform: translateY(-1px);
+  }
+
+  .download-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .canvas {
+    position: relative;
+    width: 1080px;
+    height: 1080px;
+    overflow: hidden;
+    background-color: #000;
+  }
+
+  /* `<canvas>` em vez de `<img>` ou `background-image`. Os dois últimos
+     bugam no html2canvas (background-size cover deixa faixa preta;
+     object-fit cover idem; img com natural size != CSS size é renderizada
+     em natural size, cortando o resto). Canvas element é copiado pixel-a-pixel
+     pelo html2canvas — sem ambiguidade sobre tamanho. */
+  .canvas-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1080px;
+    height: 1080px;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Center content */
+  .center-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 40px;
+    width: 940px;
+    padding-top: 35px;
+  }
+
+
+  .card {
+    position: relative;
+    width: 420px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    background: transparent;
+  }
+
+  .card-depois {
+    border-radius: 22px;
+    padding: 1.5px;
+    background: linear-gradient(180deg, rgba(44, 138, 122, 0.9) 0%, rgba(44, 138, 122, 0.5) 100%);
+  }
+
+  /* Photo area (1:1) */
+  .photo-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #111;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .card-depois .photo-wrap {
+    border-radius: 20px 20px 0 0;
+  }
+
+  .photo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .photo-wrap .placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.45);
+    font-size: 14px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.2s;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .card-antes .photo-wrap .placeholder {
+    background: linear-gradient(180deg, #d9c9b4 0%, #b89b78 100%);
+    color: rgba(60, 40, 20, 0.55);
+  }
+
+  .card-depois .photo-wrap .placeholder {
+    background: linear-gradient(135deg, #1a3a2a 0%, #0d1f16 100%);
+    color: rgba(180, 220, 200, 0.55);
+  }
+
+  .placeholder .plus {
+    font-size: 40px;
+    font-weight: 200;
+    margin-bottom: 6px;
+    line-height: 1;
+  }
+
+  .placeholder .hint {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .photo-wrap input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 3;
+  }
+
+  /* Top tag (ANTES / DEPOIS) - pill shape floating at top */
+  .tag {
+    position: absolute;
+    top: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 28px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: #ffffff;
+    z-index: 6;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+
+  .card-antes .tag {
+    background: #1a1a1a;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .card-depois .tag {
+    background: #2c8a7a;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  /* Bottom caption */
+  .caption {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 22px;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .card-antes .caption {
+    background: #0e0e0e;
+  }
+
+  .card-depois .caption {
+    background: #2c8a7a;
+  }
+
+  .caption .icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 16px;
+    font-weight: bold;
+  }
+
+  .card-antes .caption .icon {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.6);
+    color: #ffffff;
+  }
+
+  .card-depois .caption .icon {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.85);
+    color: #ffffff;
+  }
+
+  .caption .text { line-height: 1.3; }
+
+  .caption .title {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    margin-bottom: 3px;
+  }
+
+  .card-antes .caption .sub {
+    color: rgba(255,255,255,0.55);
+    font-size: 12px;
+    letter-spacing: 0.3px;
+  }
+
+  .card-depois .caption .sub {
+    color: rgba(255,255,255,0.85);
+    font-size: 12px;
+    letter-spacing: 0.3px;
+  }
+
+  /* Arrow between cards - absolutely centered, intersecting both */
+  .arrow {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: #0a0a0a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .arrow svg { width: 34px; height: 34px; }
+
+</style>
+</head>
+<body>
+  <button class="download-btn" id="downloadBtn" onclick="downloadPNG()">Baixar PNG 1:1</button>
+
+  <div class="canvas" id="canvasEl">
+    <canvas class="canvas-bg" id="canvasBg" width="1080" height="1080" aria-hidden="true"></canvas>
+    <div class="center-content">
+      <!-- ANTES -->
+      <div class="card card-antes">
+        <div class="tag">ANTES</div>
+        <div class="photo-wrap">
+          <div class="placeholder" id="ph-antes">
+            <div class="plus">+</div>
+            <div class="hint">Clique para enviar</div>
+          </div>
+          <img id="img-antes" style="display:none;" alt="Antes">
+          <input type="file" accept="image/*" onchange="loadImage(event, 'antes')">
+        </div>
+        <div class="caption">
+          <div class="icon">&#10005;</div>
+          <div class="text">
+            <div class="title">FOTO COMUM</div>
+            <div class="sub">Sem destaque, sem impacto.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="arrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#5ec9b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" width="34" height="34">
+          <polyline points="9 5 16 12 9 19"></polyline>
+        </svg>
+      </div>
+
+      <!-- DEPOIS -->
+      <div class="card card-depois">
+        <div class="tag">DEPOIS</div>
+        <div class="photo-wrap">
+          <div class="placeholder" id="ph-depois">
+            <div class="plus">+</div>
+            <div class="hint">Clique para enviar</div>
+          </div>
+          <img id="img-depois" style="display:none;" alt="Depois">
+          <input type="file" accept="image/*" onchange="loadImage(event, 'depois')">
+        </div>
+        <div class="caption">
+          <div class="icon">&#10003;</div>
+          <div class="text">
+            <div class="title">VITRINE LABS</div>
+            <div class="sub">Destaque. Qualidade. Resultado.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    // Embed mode: activated when loaded with ?embed=1 (from the studio iframe)
+    if (new URLSearchParams(window.location.search).get('embed') === '1') {
+      document.documentElement.classList.add('embed');
+      document.body.classList.add('embed');
+    }
+
+    // Carrega `template-bg.original.png` (1254×1254) como source-of-truth do bg.
+    // Para o preview interno, pinta downscalado em 1080×1080 no <canvas> embutido.
+    // Para o export, este mesmo Image é redesenhado direto no canvas final
+    // (em targetW×targetH), sem passar pelo html2canvas — preserva fidelidade.
+    // Same-origin: o iframe é servido do mesmo host que `/images/`, então NÃO
+    // setamos crossOrigin. Se setássemos, o browser exigiria `Access-Control-
+    // Allow-Origin` no response e abortaria o load (dev server não envia esse
+    // header pra /images/), fazendo o bg sumir do export.
+    const bgImage = new Image();
+    const bgReady = new Promise((resolve) => {
+      bgImage.onload = () => {
+        const bgCanvas = document.getElementById('canvasBg');
+        const ctx = bgCanvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bgImage, 0, 0, 1080, 1080);
+        resolve();
+      };
+      bgImage.onerror = () => resolve();
+      bgImage.src = '/images/template-bg.original.png?v=1';
+    });
+
+    // Receive photos from the parent studio (postMessage API)
+    window.addEventListener('message', (ev) => {
+      const data = ev.data;
+      if (!data || data.type !== 'set-photo') return;
+      const img = document.getElementById('img-' + data.target);
+      const ph = document.getElementById('ph-' + data.target);
+      if (!img || !ph) return;
+      img.src = data.dataUrl;
+      img.style.display = 'block';
+      ph.style.display = 'none';
+    });
+
+    function loadImage(event, target) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById('img-' + target);
+        const ph = document.getElementById('ph-' + target);
+        img.src = e.target.result;
+        img.style.display = 'block';
+        ph.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Wait for all <img> elements (bg + user-uploaded photos) to finish loading,
+    // otherwise html2canvas can capture a half-painted frame with white gaps.
+    function waitForImages() {
+      return Promise.all(
+        Array.from(document.images).map((img) =>
+          img.complete && img.naturalWidth
+            ? Promise.resolve()
+            : new Promise((resolve) => {
+                img.onload = img.onerror = () => resolve();
+              }),
+        ),
+      );
+    }
+
+    // Unified export API used by the parent studio (and also by the local
+    // download button below). Returns a Promise<HTMLCanvasElement>.
+    //
+    // `scale` define o tamanho final desejado (1 → 1080×1080, 2 → 2160×2160,
+    // 0.5 → 540×540).
+    //
+    // Estratégia em 2 camadas para garantir fidelidade pixel-perfect do bg:
+    //   1. O `template-bg.original.png` (1254×1254) é desenhado DIRETO no canvas
+    //      de saída, no tamanho-alvo, com bicubic high-quality. Não passa pelo
+    //      html2canvas — evita o downscale-em-1080 + upscale-pra-2160 que borra
+    //      gradientes/dots da arte original.
+    //   2. Os cards/seta são capturados via html2canvas com fundo TRANSPARENTE
+    //      (o `<canvas class="canvas-bg">` é escondido durante o capture) e
+    //      composto por cima do bg.
+    window.renderToCanvas = async function(scale = 2) {
+      await bgReady;
+      await waitForImages();
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const targetW = Math.round(1080 * scale);
+      const targetH = Math.round(1080 * scale);
+
+      const out = document.createElement('canvas');
+      out.width = targetW;
+      out.height = targetH;
+      const outCtx = out.getContext('2d');
+      outCtx.fillStyle = '#000';
+      outCtx.fillRect(0, 0, targetW, targetH);
+      outCtx.imageSmoothingEnabled = true;
+      outCtx.imageSmoothingQuality = 'high';
+
+      // Camada 1 — bg direto da imagem original, sem mediação do html2canvas.
+      if (bgImage.complete && bgImage.naturalWidth) {
+        outCtx.drawImage(bgImage, 0, 0, targetW, targetH);
+      }
+
+      // Camada 2 — captura só os elementos sobrepostos com fundo transparente.
+      //
+      // Para realmente conseguir transparência, três coisas precisam acontecer:
+      //   a) `backgroundColor: null` no html2canvas → não preenche área vazia.
+      //   b) `#canvasBg` (o <canvas> com o bg) escondido → não é redesenhado.
+      //   c) `#canvasEl` (.canvas) tem `background-color: #000` no CSS — html2canvas
+      //      respeita computed style do próprio elemento capturado e pinta esse
+      //      preto. Precisa forçar transparente inline durante o capture, senão
+      //      o overlay vira um retângulo preto opaco e cobre a camada 1 inteira.
+      const canvasEl = document.getElementById('canvasEl');
+      const bgEl = document.getElementById('canvasBg');
+      const prevBgVisibility = bgEl.style.visibility;
+      const prevCanvasBg = canvasEl.style.backgroundColor;
+      bgEl.style.visibility = 'hidden';
+      canvasEl.style.backgroundColor = 'transparent';
+      let overlay;
+      try {
+        const needsDownscale = scale < 1;
+        const captureScale = needsDownscale ? scale * 2 : scale;
+        overlay = await html2canvas(canvasEl, {
+          width: 1080,
+          height: 1080,
+          windowWidth: 1080,
+          windowHeight: 1080,
+          x: 0,
+          y: 0,
+          scale: captureScale,
+          useCORS: true,
+          backgroundColor: null,
+          logging: false,
+        });
+      } finally {
+        bgEl.style.visibility = prevBgVisibility;
+        canvasEl.style.backgroundColor = prevCanvasBg;
+      }
+
+      outCtx.drawImage(overlay, 0, 0, targetW, targetH);
+      return out;
+    };
+
+    async function downloadPNG() {
+      const btn = document.getElementById('downloadBtn');
+      btn.disabled = true;
+      const originalText = btn.textContent;
+      btn.textContent = 'Gerando...';
+      try {
+        const result = await window.renderToCanvas(2);
+        const link = document.createElement('a');
+        link.download = 'antes-e-depois-vitrine-labs.png';
+        link.href = result.toDataURL('image/png');
+        link.click();
+      } catch (err) {
+        alert('Erro ao gerar imagem: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+  </script>
+</body>
+</html>
